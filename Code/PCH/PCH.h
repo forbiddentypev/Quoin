@@ -1,8 +1,9 @@
 #pragma once
 
 #include <algorithm>
+#include <chrono>
 #include <cstddef>
-#include <cstdint>
+#include <exception>
 #include <filesystem>
 #include <fstream>
 #include <functional>
