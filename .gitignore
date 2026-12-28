@@ -1,0 +1,4 @@
+# As Start up
+/build/*
+# Local agent task specification
+/NewTask.md
