@@ -7,5 +7,10 @@
 #include <Core/Configuration/FileConfigurationStorage.h>
 #include <Core/Events/Event.h>
 #include <Core/Events/EventBus.h>
+#include <Core/Project/Project.h>
+#include <Core/Project/ProjectEvents.h>
+#include <Core/Project/ProjectManager.h>
+#include <Core/Project/ProjectStorage.h>
 #include <Core/Services/Service.h>
 #include <Core/Services/ServiceRegistry.h>
+#include <Core/Workspace/Workspace.h>
