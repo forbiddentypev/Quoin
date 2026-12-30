@@ -114,6 +114,8 @@ namespace Quoin
 
         Dialog Open = Dialog::None;
         DocumentId DialogSubject = 0;
+        // Set when a document is to close once its save succeeds.
+        std::optional<DocumentId> CloseAfterSave;
         std::filesystem::path DialogPath;
         std::array<char, 1024> DialogText{};
         bool DialogAppeared = false;

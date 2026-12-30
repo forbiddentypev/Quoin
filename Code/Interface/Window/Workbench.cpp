@@ -228,6 +228,7 @@ namespace Quoin
         {
             Message = "Could not save " + Target->GetPath().filename().string();
             Exiting = false;
+            CloseAfterSave.reset();
         }
     }
 
@@ -248,6 +249,7 @@ namespace Quoin
         {
             Message = "Could not save " + Full.string();
             Exiting = false;
+            CloseAfterSave.reset();
         }
     }
 
@@ -264,14 +266,14 @@ namespace Quoin
             State.View.Highlighting = HighlightCache{};
             State.Analysed.reset();
         }
-        if (Exiting)
+        if (CloseAfterSave == Id)
         {
+            CloseAfterSave.reset();
             Discard(Id);
-            ContinueExit();
-        }
-        else if (DialogSubject == Id && std::exchange(DialogSubject, 0) != 0 && DialogText[0] == 'C')
-        {
-            Discard(Id);
+            if (Exiting)
+            {
+                ContinueExit();
+            }
         }
     }
 
@@ -903,7 +905,7 @@ namespace Quoin
         {
             Finish();
             Exiting = false;
-            DialogSubject = 0;
+            CloseAfterSave.reset();
         };
 
         const bool Typed = Shown == Dialog::OpenFile || Shown == Dialog::ImportFolder || Shown == Dialog::SaveAs ||
@@ -958,9 +960,7 @@ namespace Quoin
             if (ImGui::Button("Save", ImVec2(100.0f, 0.0f)))
             {
                 Finish();
-                // Remembers that a close follows the save.
-                DialogText[0] = 'C';
-                DialogSubject = Subject;
+                CloseAfterSave = Subject;
                 Save(Subject);
             }
             ImGui::SameLine();
