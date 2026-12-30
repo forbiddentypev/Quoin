@@ -52,4 +52,6 @@ if(QuoinBuildInterface)
 
     target_link_libraries(QuoinCode PRIVATE ImGui)
     target_compile_definitions(QuoinCode PUBLIC QuoinHasInterface)
+    # Used when no Assets folder sits beside the executable.
+    target_compile_definitions(QuoinCode PRIVATE QuoinFontDirectory="${PROJECT_SOURCE_DIR}/ThirdParty/Fonts")
 endif()

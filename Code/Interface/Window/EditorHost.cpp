@@ -1,35 +1,11 @@
 #include <PCH/PCH.h>
-
-#include <Editor/Editor.h>
-
-#include <Interface/Panels/EditorPanel.h>
 #include <Interface/Window/EditorHost.h>
-#include <Interface/Window/EditorWindow.h>
+#include <Interface/Window/Workbench.h>
 
 namespace Quoin
 {
     bool RunEditor(Application& App, const std::filesystem::path& Path)
     {
-        FileDocumentStorage Storage;
-        DocumentManager Documents(App.GetEvents(), Storage);
-
-        Document* Initial = nullptr;
-        std::error_code Error;
-        if (Path.empty() || std::filesystem::status(Path, Error).type() == std::filesystem::file_type::not_found)
-        {
-            Initial = &Documents.New(Path);
-        }
-        else
-        {
-            // Never replace an existing but unreadable file with an empty one.
-            Initial = Documents.Open(Path);
-        }
-        if (!Initial)
-        {
-            std::cerr << "Cannot open " << Path.string() << '\n';
-            return false;
-        }
-
         if (!App.Initialize())
         {
             std::cerr << "Application initialization failed\n";
@@ -37,32 +13,33 @@ namespace Quoin
         }
 
         EditorWindow Window;
-        if (!Window.Open("Quoin", 1000, 700, App.GetConfiguration().GetOr("Editor.FontPath", "")))
+        if (!Window.Open("Quoin", App.GetConfiguration().GetOr("Editor.FontPath", "")))
         {
             std::cerr << "Cannot open the window: " << Window.GetError() << '\n';
             App.Shutdown();
             return false;
         }
 
-        const DiagnosticStore Diagnostics;
-        const PlainTextHighlighter Highlighter;
-        EditorPanel Panel(Documents, Diagnostics, Highlighter, EditorSettings::From(App.GetConfiguration()),
-                          Initial->GetId());
-
-        const bool Ran = App.Run([&](Application& Running)
+        bool Ran = false;
         {
-            Window.Frame([&](bool CloseRequested) { Panel.Draw(CloseRequested); });
-            if (const Document* Current = Documents.Find(Panel.GetCurrent()))
+            Workbench Bench(App, Window);
+            if (Bench.OpenInitial(Path))
             {
-                const std::string Name = Current->GetPath().empty() ? "Untitled"
-                                                                    : Current->GetPath().filename().string();
-                Window.SetTitle(Name + (Current->IsModified() ? " * - Quoin" : " - Quoin"));
+                Ran = App.Run([&](Application& Running)
+                {
+                    Window.Frame([&](bool CloseRequested) { Bench.Draw(CloseRequested); });
+                    Window.SetTitle(Bench.GetTitle());
+                    if (Bench.WantsExit())
+                    {
+                        Running.RequestExit();
+                    }
+                });
             }
-            if (Panel.WantsExit())
+            else
             {
-                Running.RequestExit();
+                std::cerr << "Cannot open " << Path.string() << '\n';
             }
-        });
+        }
         Window.Close();
         App.Shutdown();
         return Ran;
