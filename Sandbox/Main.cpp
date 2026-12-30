@@ -1,7 +1,9 @@
 #include <PCH/PCH.h>
 #include <Code/Code.h>
 
-// Checks of the Core public API. The process exits non-zero if any check fails.
+#include "Editor/EditorChecks.h"
+
+// Checks of the Core public API; Editor checks live in Editor/. The process exits non-zero if any check fails.
 namespace
 {
     int FailureCount = 0;
@@ -327,12 +329,13 @@ int main()
     CheckConfiguration();
     CheckProjectAndWorkspace();
     CheckApplication();
+    FailureCount += RunEditorChecks();
 
     if (FailureCount != 0)
     {
         std::cerr << FailureCount << " check(s) failed\n";
         return 1;
     }
-    std::cout << "All Core checks passed\n";
+    std::cout << "All Core and Editor checks passed\n";
     return 0;
 }
