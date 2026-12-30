@@ -67,6 +67,8 @@ namespace Quoin
         Cursor = Anchor = {};
         UndoStack.clear();
         RedoStack.clear();
+        BaseRevision = ++LastRevision;
+        DirtyLine = 0;
         CanMergeTyping = HasPreferredColumn = GroupHasStep = false;
         Notify();
     }
@@ -103,13 +105,13 @@ namespace Quoin
         case CursorMovement::Left:
             if (!AtStart)
             {
-                return {From.Line, Utf8::PreviousBoundary(Line, From.Column)};
+                return {From.Line, Utf8::PreviousCharacter(Line, From.Column)};
             }
             return From.Line == 0 ? From : TextPosition{From.Line - 1, Buffer.GetLine(From.Line - 1).size()};
         case CursorMovement::Right:
             if (!AtEnd)
             {
-                return {From.Line, Utf8::NextBoundary(Line, From.Column)};
+                return {From.Line, Utf8::NextCharacter(Line, From.Column)};
             }
             return From.Line + 1 == Buffer.GetLineCount() ? From : TextPosition{From.Line + 1, 0};
         case CursorMovement::WordLeft:
@@ -159,13 +161,13 @@ namespace Quoin
             {
                 return {0, 0};
             }
-            return {From.Line - 1, Utf8::IndexOfCharacter(Buffer.GetLine(From.Line - 1), PreferredColumn)};
+            return {From.Line - 1, Utf8::IndexOfVisualColumn(Buffer.GetLine(From.Line - 1), PreferredColumn, TabSize)};
         case CursorMovement::Down:
             if (From.Line + 1 == Buffer.GetLineCount())
             {
                 return Buffer.GetEnd();
             }
-            return {From.Line + 1, Utf8::IndexOfCharacter(Buffer.GetLine(From.Line + 1), PreferredColumn)};
+            return {From.Line + 1, Utf8::IndexOfVisualColumn(Buffer.GetLine(From.Line + 1), PreferredColumn, TabSize)};
         case CursorMovement::LineStart:
             return {From.Line, 0};
         case CursorMovement::LineEnd:
@@ -183,7 +185,7 @@ namespace Quoin
         const bool Vertical = Movement == CursorMovement::Up || Movement == CursorMovement::Down;
         if (Vertical && !HasPreferredColumn)
         {
-            PreferredColumn = Utf8::CountCharacters(Buffer.GetLine(Cursor.Line), Cursor.Column);
+            PreferredColumn = Utf8::VisualColumn(Buffer.GetLine(Cursor.Line), Cursor.Column, TabSize);
         }
 
         TextPosition Destination;
@@ -230,6 +232,7 @@ namespace Quoin
         }
 
         Step& Current = UndoStack.back();
+        DirtyLine = std::min(DirtyLine, Range.Start.Line);
         Cursor = Anchor = Buffer.Replace(Range, Text);
         if (Merges)
         {
@@ -246,6 +249,7 @@ namespace Quoin
         GroupHasStep = GroupDepth > 0;
         CanMergeTyping = Typing;
         HasPreferredColumn = false;
+        Trim();
         Notify();
     }
 
@@ -304,6 +308,7 @@ namespace Quoin
         UndoStack.pop_back();
         for (auto Change = Current.Edits.rbegin(); Change != Current.Edits.rend(); ++Change)
         {
+            DirtyLine = std::min(DirtyLine, Change->Start.Line);
             Buffer.Replace({Change->Start, Advance(Change->Start, Change->Inserted)}, Change->Removed);
         }
         Cursor = Current.CursorBefore;
@@ -324,6 +329,7 @@ namespace Quoin
         RedoStack.pop_back();
         for (const Edit& Change : Current.Edits)
         {
+            DirtyLine = std::min(DirtyLine, Change.Start.Line);
             Buffer.Replace({Change.Start, Advance(Change.Start, Change.Removed)}, Change.Inserted);
         }
         Cursor = Anchor = Current.CursorAfter;
@@ -331,6 +337,22 @@ namespace Quoin
         CanMergeTyping = HasPreferredColumn = false;
         Notify();
         return true;
+    }
+
+    void TextEditor::SetUndoLimit(std::size_t InLimit)
+    {
+        UndoLimit = std::max<std::size_t>(InLimit, 1);
+        Trim();
+    }
+
+    void TextEditor::Trim()
+    {
+        if (UndoStack.size() > UndoLimit)
+        {
+            const std::size_t Excess = UndoStack.size() - UndoLimit;
+            BaseRevision = UndoStack[Excess - 1].Revision;
+            UndoStack.erase(UndoStack.begin(), UndoStack.begin() + static_cast<std::ptrdiff_t>(Excess));
+        }
     }
 
     void TextEditor::Notify() const

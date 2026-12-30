@@ -38,10 +38,15 @@ namespace Quoin
         std::string Encode() const;
         void MarkSaved(std::filesystem::path InPath);
 
+        // What the file held when last loaded or saved, to notice other writers.
+        const std::optional<std::size_t>& GetDiskHash() const noexcept { return DiskHash; }
+        void SetDiskContents(std::string_view Contents) { DiskHash = std::hash<std::string_view>{}(Contents); }
+
     private:
         DocumentId Id;
         std::filesystem::path Path;
         TextEditor Editor;
+        std::optional<std::size_t> DiskHash;
         std::size_t SavedRevision = 0;
         LineEnding Ending = LineEnding::Lf;
         bool ByteOrderMark = false;

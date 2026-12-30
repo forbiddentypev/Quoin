@@ -54,16 +54,18 @@ namespace Quoin
         }
         auto Opened = std::make_unique<Document>(++LastId, Path);
         Opened->Decode(*Contents);
+        Opened->SetDiskContents(*Contents);
         return &Add(std::move(Opened));
     }
 
-    bool DocumentManager::Save(DocumentId Id)
+    bool DocumentManager::Save(DocumentId Id, bool Overwrite)
     {
         const Document* Target = Find(Id);
-        return Target && !Target->GetPath().empty() && SaveAs(Id, std::filesystem::path(Target->GetPath()));
+        return Target && !Target->GetPath().empty() &&
+               SaveAs(Id, std::filesystem::path(Target->GetPath()), Overwrite);
     }
 
-    bool DocumentManager::SaveAs(DocumentId Id, const std::filesystem::path& Path)
+    bool DocumentManager::SaveAs(DocumentId Id, const std::filesystem::path& Path, bool Overwrite)
     {
         Document* Target = Find(Id);
         if (!Target || Path.empty())
@@ -72,13 +74,82 @@ namespace Quoin
         }
         // Two documents must not own the same file.
         const Document* Owner = FindByPath(Path);
-        if ((Owner && Owner != Target) || !Storage.Save(Path, Target->Encode()))
+        if (Owner && Owner != Target)
+        {
+            return false;
+        }
+        if (!Overwrite)
+        {
+            if (const std::optional<std::string> OnDisk = Storage.Load(Path))
+            {
+                const bool SameFile = Owner == Target;
+                if (!SameFile || Target->GetDiskHash() != std::hash<std::string_view>{}(*OnDisk))
+                {
+                    return false;
+                }
+            }
+        }
+        const std::string Contents = Target->Encode();
+        if (!Storage.Save(Path, Contents))
         {
             return false;
         }
         Target->MarkSaved(Path);
+        Target->SetDiskContents(Contents);
         Events.Publish(DocumentSavedEvent(Id));
         return true;
+    }
+
+    bool DocumentManager::HasExternalChange(DocumentId Id)
+    {
+        const Document* Target = Find(Id);
+        if (!Target || Target->GetPath().empty())
+        {
+            return false;
+        }
+        const std::optional<std::string> OnDisk = Storage.Load(Target->GetPath());
+        return OnDisk && Target->GetDiskHash() != std::hash<std::string_view>{}(*OnDisk);
+    }
+
+    void DocumentManager::AcknowledgeExternalChange(DocumentId Id)
+    {
+        if (Document* Target = Find(Id))
+        {
+            if (const std::optional<std::string> OnDisk = Storage.Load(Target->GetPath()))
+            {
+                Target->SetDiskContents(*OnDisk);
+            }
+        }
+    }
+
+    bool DocumentManager::Reload(DocumentId Id)
+    {
+        Document* Target = Find(Id);
+        if (!Target || Target->GetPath().empty())
+        {
+            return false;
+        }
+        const std::optional<std::string> OnDisk = Storage.Load(Target->GetPath());
+        if (!OnDisk)
+        {
+            return false;
+        }
+        const TextPosition Cursor = Target->GetEditor().GetCursor();
+        Target->Decode(*OnDisk);
+        Target->SetDiskContents(*OnDisk);
+        Target->GetEditor().SetCursor(Cursor);
+        return true;
+    }
+
+    std::vector<DocumentId> DocumentManager::GetIds() const
+    {
+        std::vector<DocumentId> Ids;
+        Ids.reserve(Documents.size());
+        for (const auto& Entry : Documents)
+        {
+            Ids.push_back(Entry.first);
+        }
+        return Ids;
     }
 
     bool DocumentManager::Close(DocumentId Id, bool DiscardChanges)

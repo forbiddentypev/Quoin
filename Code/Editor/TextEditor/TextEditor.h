@@ -27,6 +27,14 @@ namespace Quoin
         // Called after every change to the text.
         void SetChangeListener(std::function<void()> InListener) { Listener = std::move(InListener); }
 
+        // Tab stops used to keep the column during vertical movement.
+        void SetTabSize(std::size_t InTabSize) noexcept { TabSize = std::max<std::size_t>(InTabSize, 1); }
+        // Oldest undo steps are dropped beyond this many.
+        void SetUndoLimit(std::size_t InLimit);
+
+        // The first line changed since the last call, or npos if none.
+        std::size_t TakeDirtyLine() noexcept { return std::exchange(DirtyLine, std::string::npos); }
+
         // Replaces the contents and discards cursor and history.
         void Reset(std::string_view Text);
         const TextBuffer& GetBuffer() const noexcept { return Buffer; }
@@ -61,7 +69,7 @@ namespace Quoin
         bool Redo();
 
         // Identifies the current text state. Undo and redo restore earlier values.
-        std::size_t GetRevision() const noexcept { return UndoStack.empty() ? 0 : UndoStack.back().Revision; }
+        std::size_t GetRevision() const noexcept { return UndoStack.empty() ? BaseRevision : UndoStack.back().Revision; }
 
     private:
         struct Edit
@@ -83,6 +91,7 @@ namespace Quoin
         void Apply(TextRange Range, std::string_view Text, bool Typing);
         TextPosition Target(TextPosition From, CursorMovement Movement) const;
         void Notify() const;
+        void Trim();
 
         TextBuffer Buffer;
         TextPosition Cursor;
@@ -91,6 +100,11 @@ namespace Quoin
         std::vector<Step> RedoStack;
         std::function<void()> Listener;
         std::size_t LastRevision = 0;
+        // Revision of the state below the oldest remaining undo step.
+        std::size_t BaseRevision = 0;
+        std::size_t UndoLimit = 10000;
+        std::size_t TabSize = 4;
+        std::size_t DirtyLine = 0;
         std::size_t PreferredColumn = 0;
         int GroupDepth = 0;
         bool GroupHasStep = false;

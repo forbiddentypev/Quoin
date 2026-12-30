@@ -3,7 +3,8 @@
 #include <PCH/PCH.h>
 #include <Editor/TextEditor/TextEditor.h>
 
-// Literal text search. Case-insensitive matching folds ASCII letters only.
+// Literal text search. Case-insensitive matching folds Latin, Greek and
+// Cyrillic letters.
 // An empty query matches nothing. Queries may contain line breaks.
 namespace Quoin::Navigation
 {
