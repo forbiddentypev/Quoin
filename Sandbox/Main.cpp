@@ -322,8 +322,24 @@ namespace
     }
 }
 
-int main()
+int main(int ArgumentCount, char** Arguments)
 {
+    if (ArgumentCount > 1)
+    {
+        if (std::string_view(Arguments[1]) != "--Editor" || ArgumentCount > 3)
+        {
+            std::cerr << "Usage: Sandbox [--Editor [path]]\n";
+            return 2;
+        }
+#ifdef QuoinHasInterface
+        Quoin::Application App;
+        return Quoin::RunEditor(App, ArgumentCount == 3 ? Arguments[2] : "") ? 0 : 1;
+#else
+        std::cerr << "Built without the editor window. Configure with -DQuoinBuildInterface=ON.\n";
+        return 2;
+#endif
+    }
+
     CheckEvents();
     CheckServices();
     CheckConfiguration();

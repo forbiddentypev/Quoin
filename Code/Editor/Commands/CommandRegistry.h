@@ -9,7 +9,7 @@ namespace Quoin
     // Keys that can take part in a shortcut, independent of any UI library.
     enum class EditorKey
     {
-        A, C, F, G, H, S, V, X, Y, Z,
+        A, C, F, G, H, N, O, S, V, X, Y, Z,
         Left, Right, Up, Down,
         Home, End,
         Backspace, Delete, Enter, Tab

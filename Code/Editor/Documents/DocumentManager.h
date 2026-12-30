@@ -1,10 +1,11 @@
 #pragma once
 
 #include <PCH/PCH.h>
-#include <Editor/Documents/Document.h>
-#include <Editor/Documents/DocumentStorage.h>
 
 #include <Core/Core.h>
+
+#include <Editor/Documents/Document.h>
+#include <Editor/Documents/DocumentStorage.h>
 
 namespace Quoin
 {

@@ -21,6 +21,8 @@ else()
     endif()
 endif()
 
+option(QuoinBuildInterface "Build the editor window (needs SDL3 and Dear ImGui)" OFF)
+
 enable_testing()
 
 add_subdirectory(Code)
