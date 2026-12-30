@@ -1,70 +1,61 @@
 #pragma once
 
 #include <PCH/PCH.h>
+#include <Interface/Window/Theme.h>
 
 #include <Editor/Editor.h>
+#include <Language/Language.h>
 
 namespace Quoin
 {
-    // Draws one document and passes input to the Editor system. Holds view state
-    // only. Call Draw inside a UI frame. Every argument of the constructor must
-    // outlive the panel.
+    // Per-document view state.
+    struct EditorViewState
+    {
+        const LanguageSupport* Language = nullptr;
+        HighlightCache Highlighting;
+        TextPosition SeenCursor;
+        std::size_t SeenRevision = 0;
+        float ContentWidth = 0.0f;
+        bool Reveal = true;
+    };
+
+    // Draws a document's text, with find and completion, and passes input to the
+    // Editor system.
     class EditorPanel
     {
     public:
-        EditorPanel(DocumentManager& InDocuments, const DiagnosticStore& InDiagnostics,
-                    const SyntaxHighlighter& InHighlighter, EditorSettings InSettings, DocumentId InCurrent);
+        EditorPanel();
 
         EditorPanel(const EditorPanel&) = delete;
         EditorPanel& operator=(const EditorPanel&) = delete;
 
-        void Draw(bool CloseRequested);
+        // Fills the current UI region. AcceptInput is false while a dialog is open.
+        void Draw(Document& Target, EditorViewState& View, const DiagnosticStore& Diagnostics,
+                  const EditorSettings& Settings, const Fonts& Faces, bool AcceptInput);
 
-        bool WantsExit() const noexcept { return Exit; }
-        DocumentId GetCurrent() const noexcept { return Current; }
+        void Focus() noexcept { FocusText = true; }
+        void ShowFind() noexcept;
+        void RequestCompletion() noexcept { WantsCompletion = true; }
+        // Runs an editing command, for menus and toolbar buttons.
+        void Execute(std::string_view Command, Document& Target);
 
     private:
-        enum class Action { None, New, Open, Exit };
-        enum class Prompt { None, Find, GoToLine, Open, SaveAs, Confirm };
+        void DrawFind(Document& Target, EditorViewState& View);
+        void HandleKeys(Document& Target, EditorViewState& View, const EditorSettings& Settings);
+        bool HandleCompletionKeys(Document& Target);
+        void UpdateCompletion(Document& Target, EditorViewState& View);
 
-        void RegisterCommands();
-        void HandleKeys(Document& Target, bool TextFocused);
-        void DrawMenu(Document& Target);
-        void DrawBar(Document& Target);
-        void DrawText(Document& Target);
-        void DrawStatus(const Document& Target) const;
-
-        // Runs an action, first asking about unsaved changes.
-        void Request(Action Wanted);
-        void Perform(Action Wanted);
-        bool Save();
-        void Show(Prompt Wanted);
-        void Switch(DocumentId Next);
-
-        DocumentManager& Documents;
-        const DiagnosticStore& Diagnostics;
-        const SyntaxHighlighter& Highlighter;
-        EditorSettings Settings;
         CommandRegistry Commands;
         std::unique_ptr<Clipboard> SystemClipboard;
-
-        DocumentId Current;
-        Action Pending = Action::None;
-        Prompt Active = Prompt::None;
-        std::array<char, 1024> Input{};
+        std::unique_ptr<CompletionSession> Completion;
         std::array<char, 256> Query{};
         std::array<char, 256> Replacement{};
-        std::string Message;
-        TextPosition SeenCursor;
-        std::size_t SeenRevision = 0;
-        float ContentWidth = 0.0f;
         bool CaseSensitive = false;
+        bool Finding = false;
+        bool FocusFind = false;
         bool FocusText = true;
-        bool FocusInput = false;
-        bool Reveal = true;
         bool Dragging = false;
-        // Set when a text field closes, so its Enter does not also reach the text.
         bool SkipKeys = false;
-        bool Exit = false;
+        bool WantsCompletion = false;
     };
 }
