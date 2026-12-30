@@ -1,7 +1,9 @@
 #include <PCH/PCH.h>
 #include <Code/Code.h>
 
-// Checks of the Core public API. The process exits non-zero if any check fails.
+#include "Editor/EditorChecks.h"
+
+// Checks of the Core public API; Editor checks live in Editor/. The process exits non-zero if any check fails.
 namespace
 {
     int FailureCount = 0;
@@ -320,19 +322,36 @@ namespace
     }
 }
 
-int main()
+int main(int ArgumentCount, char** Arguments)
 {
+    if (ArgumentCount > 1)
+    {
+        if (std::string_view(Arguments[1]) != "--Editor" || ArgumentCount > 3)
+        {
+            std::cerr << "Usage: Sandbox [--Editor [path]]\n";
+            return 2;
+        }
+#ifdef QuoinHasInterface
+        Quoin::Application App;
+        return Quoin::RunEditor(App, ArgumentCount == 3 ? Arguments[2] : "") ? 0 : 1;
+#else
+        std::cerr << "Built without the editor window. Configure with -DQuoinBuildInterface=ON.\n";
+        return 2;
+#endif
+    }
+
     CheckEvents();
     CheckServices();
     CheckConfiguration();
     CheckProjectAndWorkspace();
     CheckApplication();
+    FailureCount += RunEditorChecks();
 
     if (FailureCount != 0)
     {
         std::cerr << FailureCount << " check(s) failed\n";
         return 1;
     }
-    std::cout << "All Core checks passed\n";
+    std::cout << "All Core and Editor checks passed\n";
     return 0;
 }

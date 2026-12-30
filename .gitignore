@@ -2,3 +2,5 @@
 /build/*
 # Local agent task specification
 /NewTask.md
+# Local prebuilt dependencies
+/ThirdParty/SDL3/
