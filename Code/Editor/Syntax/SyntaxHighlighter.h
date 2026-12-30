@@ -12,7 +12,9 @@ namespace Quoin
         Number,
         String,
         Comment,
-        Operator
+        Operator,
+        Type,
+        Preprocessor
     };
 
     struct Token

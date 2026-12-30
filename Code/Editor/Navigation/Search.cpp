@@ -1,5 +1,6 @@
 #include <PCH/PCH.h>
 #include <Editor/Navigation/Search.h>
+#include <Editor/TextEditor/Utf8.h>
 
 namespace Quoin::Navigation
 {
@@ -7,17 +8,7 @@ namespace Quoin::Navigation
     {
         std::string Fold(std::string Text, bool CaseSensitive)
         {
-            if (!CaseSensitive)
-            {
-                for (char& Character : Text)
-                {
-                    if (Character >= 'A' && Character <= 'Z')
-                    {
-                        Character = static_cast<char>(Character - 'A' + 'a');
-                    }
-                }
-            }
-            return Text;
+            return CaseSensitive ? Text : Utf8::FoldCase(Text);
         }
 
         TextRange ToRange(const TextBuffer& Buffer, std::size_t Offset, std::size_t Length)

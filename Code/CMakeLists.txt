@@ -4,7 +4,7 @@ file(GLOB_RECURSE QuoinSources CONFIGURE_DEPENDS
 )
 
 if(NOT QuoinBuildInterface)
-    list(FILTER QuoinSources EXCLUDE REGEX "/Interface/.*\\.cpp$")
+    list(FILTER QuoinSources EXCLUDE REGEX "/(Interface|Platform/Dialogs)/.*\\.cpp$")
 endif()
 
 add_library(QuoinCode STATIC ${QuoinSources})
@@ -18,6 +18,14 @@ target_include_directories(QuoinCode PUBLIC
 target_compile_features(QuoinCode PUBLIC cxx_std_20)
 target_compile_options(QuoinCode PRIVATE ${QuoinCompileOptions})
 target_precompile_headers(QuoinCode PRIVATE <PCH/PCH.h>)
+
+# forkpty lives in libutil on some systems.
+if(UNIX)
+    find_library(QuoinUtilLibrary util)
+    if(QuoinUtilLibrary)
+        target_link_libraries(QuoinCode PUBLIC ${QuoinUtilLibrary})
+    endif()
+endif()
 
 if(QuoinBuildInterface)
     # A local prebuilt SDL3 may live in ThirdParty/SDL3; otherwise the system one is used.

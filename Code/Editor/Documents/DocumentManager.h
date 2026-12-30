@@ -23,8 +23,21 @@ namespace Quoin
         Document* Open(const std::filesystem::path& Path);
 
         // Fails if the document is unknown, has no path or cannot be written.
-        bool Save(DocumentId Id);
-        bool SaveAs(DocumentId Id, const std::filesystem::path& Path);
+        // Also fails, unless Overwrite is set, if another program changed the
+        // file, or if SaveAs would replace a different existing file.
+        bool Save(DocumentId Id, bool Overwrite = false);
+        bool SaveAs(DocumentId Id, const std::filesystem::path& Path, bool Overwrite = false);
+
+        // True if the file no longer holds what was last loaded or saved.
+        bool HasExternalChange(DocumentId Id);
+        // Accepts the file as it is now without loading it, so that the user's
+        // choice to keep their own text is not asked again.
+        void AcknowledgeExternalChange(DocumentId Id);
+        // Replaces the text with the file's, discarding changes and history.
+        bool Reload(DocumentId Id);
+
+        // In opening order.
+        std::vector<DocumentId> GetIds() const;
 
         // Refuses to close a modified document unless DiscardChanges is set.
         bool Close(DocumentId Id, bool DiscardChanges = false);

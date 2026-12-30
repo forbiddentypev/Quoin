@@ -1,4 +1,4 @@
-add_executable(Sandbox Main.cpp Editor/EditorChecks.cpp)
+add_executable(Sandbox Main.cpp Editor/EditorChecks.cpp Workbench/WorkbenchChecks.cpp)
 
 target_link_libraries(Sandbox PRIVATE QuoinCode)
 target_compile_options(Sandbox PRIVATE ${QuoinCompileOptions})

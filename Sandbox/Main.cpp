@@ -2,6 +2,7 @@
 #include <Code/Code.h>
 
 #include "Editor/EditorChecks.h"
+#include "Workbench/WorkbenchChecks.h"
 
 // Checks of the Core public API; Editor checks live in Editor/. The process exits non-zero if any check fails.
 namespace
@@ -346,12 +347,13 @@ int main(int ArgumentCount, char** Arguments)
     CheckProjectAndWorkspace();
     CheckApplication();
     FailureCount += RunEditorChecks();
+    FailureCount += RunWorkbenchChecks();
 
     if (FailureCount != 0)
     {
         std::cerr << FailureCount << " check(s) failed\n";
         return 1;
     }
-    std::cout << "All Core and Editor checks passed\n";
+    std::cout << "All checks passed\n";
     return 0;
 }
